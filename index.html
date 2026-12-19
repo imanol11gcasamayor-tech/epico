@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pantalla mágica</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Magia">
+<style>
+:root{--bg:#f6f5f2;--fg:#1d1d1b;--mut:#6b6a66;--card:#fff;--ac:#2a6df4;--bd:#dcdad4}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#f1efe9;--mut:#9d9b94;--card:#222220;--ac:#6b9bff;--bd:#3a3935}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+#setup{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px 40px}
+h1{font-size:24px;margin:8px 0 4px}
+p,li{color:var(--mut);line-height:1.5}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input[type=password],input[type=text],input:not([type]){width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+button{font:inherit;background:var(--ac);color:#fff;border:0;border-radius:12px;padding:14px 18px;width:100%;font-weight:600;cursor:pointer;margin-top:12px}
+button.sec{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+#tr{min-height:60px;max-height:150px;overflow:auto;font-size:14px;white-space:pre-wrap}
+#st{font-size:13px;color:var(--mut);margin-top:6px}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mut)}
+#prev{width:60px;height:110px;object-fit:cover;border-radius:8px;display:none;margin-top:8px}
+
+#lock{position:fixed;inset:0;display:none;background:#10140f;overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none}
+#base{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 70%,#2b3a2a 0%,#141a13 60%,#090c08 100%) center/cover no-repeat}
+#wp,#wp2{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+#shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0) 35%)}
+
+#sb{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right:0;height:24px;padding:0 6.3vw;display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:500}
+#sb .r{display:flex;align-items:center;gap:7px}
+#sb svg{display:block}
+#sbline{position:absolute;top:calc(env(safe-area-inset-top,0px) + 46px);right:12.5vw;width:14vw;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
+#date{position:absolute;top:9.4%;width:100%;text-align:center;font-size:clamp(20px,6.2vw,28px);font-weight:600;color:rgba(255,255,255,.95);text-shadow:0 1px 8px rgba(0,0,0,.35)}
+#clock{position:absolute;top:12.2%;width:100%;text-align:center;font-size:23.5vw;font-weight:700;letter-spacing:-.04em;line-height:1;transform:scaleY(1.22);transform-origin:50% 0;
+  color:rgba(226,231,214,.6);text-shadow:0 1px 0 rgba(255,255,255,.4),0 -1px 0 rgba(0,0,0,.28),0 6px 20px rgba(0,0,0,.28)}
+.btm{position:absolute;bottom:9.2%;width:14.6vw;max-width:72px;height:14.6vw;max-height:72px;border-radius:50%;background:rgba(255,255,255,.17);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;transform:translateY(50%)}
+.btm svg{width:42%;height:42%;fill:#fff}
+#bar{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);left:50%;transform:translateX(-50%);width:35.6vw;max-width:150px;height:5px;border-radius:3px;background:rgba(255,255,255,.9)}
+#hot{position:absolute;top:0;left:0;width:90px;height:90px}
+#hot2{position:absolute;top:0;right:0;width:90px;height:90px}
+#man{position:absolute;left:16px;right:16px;top:30%;display:none;background:rgba(20,20,20,.92);padding:14px;border-radius:14px}
+</style>
+</head>
+<body>
+<div id="setup">
+  <h1>Pantalla mágica</h1>
+  <p>Escucha la conversación, detecta lo que se elige y pone una foto real como fondo de una falsa pantalla de bloqueo.</p>
+
+  <label for="gk">Clave de Gemini (Google AI Studio)</label>
+  <input id="gk" type="password" autocomplete="off" placeholder="Pega aquí tu clave">
+  <label for="pk">Clave de Pexels</label>
+  <input id="pk" type="password" autocomplete="off" placeholder="Tu clave de Pexels">
+  <label for="gm">Modelo de Gemini</label>
+  <input id="gm" value="gemini-3.5-flash-lite">
+  <p style="font-size:12px">Las claves se guardan solo en este móvil. No están en el código ni en GitHub.</p>
+
+  <label for="wpf">Tu fondo de pantalla original (la foto, sin hora ni iconos)</label>
+  <input id="wpf" type="file" accept="image/*">
+  <img id="prev" alt="">
+  <div class="row"><input id="sbx" type="checkbox"><label for="sbx" style="margin:0">Dibujar barra de estado falsa (Movistar WiFi, batería…)</label></div>
+
+  <button id="go">Guardar y empezar a escuchar</button>
+  <div class="card"><div id="tr">La transcripción aparecerá aquí…</div><div id="st">Esperando.</div></div>
+  <button id="enter" class="sec" style="display:none">Entrar en la pantalla falsa</button>
+  <button id="test" class="sec" style="display:none">Probar: «tigre naranja con rayas blancas»</button>
+  <p style="font-size:13px">Dentro de la pantalla falsa: esquina superior izquierda 1 segundo = plan B manual (escribes lo que quieres que aparezca). Esquina superior derecha 1 segundo = volver a la configuración.</p>
+</div>
+
+<div id="lock">
+  <div id="base"></div><img id="wp" alt=""><img id="wp2" alt=""><div id="shade"></div>
+  <div id="sb">
+    <span>Movistar WiFi</span>
+    <span class="r">
+      <svg width="27" height="17" viewBox="0 0 27 17" fill="#fff"><rect x="0" y="11" width="4.5" height="6" rx="1.2"/><rect x="7.5" y="7.5" width="4.5" height="9.5" rx="1.2"/><rect x="15" y="3.5" width="4.5" height="13.5" rx="1.2" opacity=".35"/><rect x="22.5" y="0" width="4.5" height="17" rx="1.2" opacity=".35"/></svg>
+      <svg width="25" height="18" viewBox="0 0 25 18" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M2 6.5a15 15 0 0 1 21 0"/><path d="M5.7 10.4a9.7 9.7 0 0 1 13.6 0"/><circle cx="12.5" cy="14.6" r="1.6" fill="#fff" stroke="none"/></svg>
+      <svg width="38" height="18" viewBox="0 0 38 18"><rect x="1" y="1" width="31" height="16" rx="5" fill="#fff"/><rect x="33.5" y="6" width="3" height="6" rx="1.5" fill="#fff" opacity=".5"/><text x="16.5" y="13.2" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222" font-family="-apple-system,Helvetica,Arial,sans-serif">28</text></svg>
+    </span>
+  </div>
+  <div id="sbline"></div>
+  <div id="date"></div><div id="clock"></div>
+  <div class="btm" style="left:19%;transform:translate(-50%,50%)"><svg viewBox="0 0 24 24"><path d="M8.5 2h7v3.2l-1 1.3v3.5h-5V6.5l-1-1.3z"/><path d="M9.5 11h5v10a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 9.5 21z"/><rect x="11" y="13" width="2" height="4" rx="1" fill="#2a2f27"/></svg></div>
+  <div class="btm" style="left:81%;transform:translate(-50%,50%)"><svg viewBox="0 0 24 24"><path d="M9 4.5h6l1.4 2H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h3.6z"/><circle cx="12" cy="13" r="3.8" fill="#2a2f27"/><circle cx="12" cy="13" r="2.3"/></svg></div>
+  <div id="bar"></div><div id="hot"></div><div id="hot2"></div>
+  <div id="man"><input id="mi" placeholder="Escribe: tigre naranja con rayas blancas"><button id="mb">Aplicar</button></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={get:k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let transcript="",busy=false,dirty=false,lastReq=0,lastSubject="",rec=null,front=true,started=false;
+
+$('gk').value=store.get('gk');$('pk').value=store.get('pk');$('gm').value=store.get('gm')||$('gm').value;
+$('sbx').checked=store.get('sbx')!=="0";
+function applyBg(){
+  const b=store.get('bg');
+  if(b){$('base').style.backgroundImage='url("'+b+'")';$('prev').src=b;$('prev').style.display='block'}
+  $('sb').style.display=$('sbline').style.display=$('sbx').checked?'':'none';
+}
+applyBg();
+$('sbx').onchange=()=>{store.set('sbx',$('sbx').checked?"1":"0");applyBg()};
+$('wpf').onchange=ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{
+    const s=Math.min(1,1400/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    store.set('bg',c.toDataURL('image/jpeg',.85));URL.revokeObjectURL(u);applyBg();
+  };
+  img.src=u;
+};
+function setStatus(t){$('st').textContent=t}
+
+function addText(t){
+  if(!t)return;
+  transcript+=" "+t;
+  $('tr').textContent=transcript.trim().slice(-500);
+  dirty=true;schedule();
+}
+function schedule(){
+  if(busy||!dirty)return;
+  setTimeout(()=>analyze(false),Math.max(0,2500-(Date.now()-lastReq)));
+}
+
+async function askGemini(ctx){
+  const prompt=`Eres el motor de un truco de magia. Te paso la transcripción de una conversación en español. Un mago narra una escena (jungla, arbustos, hojas...) y le pide al espectador que piense en un sujeto concreto, que luego se confirma. Ignora el escenario y quédate solo con el sujeto FINAL elegido y confirmado (animal, objeto o lugar), con todos los detalles dichos (color, rayas, etc.). Si aún no hay una elección clara, responde {"found":false}.
+Si la hay, responde SOLO este JSON: {"found":true,"subject":"nombre corto en español","query":"consulta de búsqueda de fotos en inglés, 2 a 6 palabras, con los detalles, p. ej. orange tiger white stripes","fallback":"consulta más simple en inglés, p. ej. tiger"}.
+Transcripción:
+"""${ctx}"""`;
+  const model=encodeURIComponent($('gm').value.trim()||"gemini-3.5-flash-lite");
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":store.get('gk')},
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2}})
+  });
+  if(!r.ok)throw new Error("Gemini "+r.status);
+  const j=await r.json();
+  const parts=(j.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought);
+  const txt=(parts[parts.length-1]?.text||"{}").replace(/```json|```/g,"").trim();
+  return JSON.parse(txt);
+}
+
+async function pexels(q){
+  const u="https://api.pexels.com/v1/search?per_page=5&orientation=portrait&size=large&query="+encodeURIComponent(q);
+  const r=await fetch(u,{headers:{Authorization:store.get('pk')}});
+  if(!r.ok)throw new Error("Pexels "+r.status);
+  const j=await r.json();
+  const p=(j.photos||[])[0];
+  return p?(p.src.portrait||p.src.large2x||p.src.large):null;
+}
+
+async function analyze(forced){
+  if(busy||(!dirty&&!forced))return;
+  busy=true;dirty=false;lastReq=Date.now();
+  setStatus("Analizando…");
+  try{
+    const r=await askGemini(transcript.trim().slice(-800));
+    if(r&&r.found&&r.subject&&r.subject!==lastSubject){
+      let url=await pexels(r.query||r.subject);
+      if(!url&&r.fallback)url=await pexels(r.fallback);
+      if(url){lastSubject=r.subject;setWallpaper(url);setStatus("Fondo listo: "+r.subject)}
+      else setStatus("Sin fotos para: "+r.subject);
+    }else setStatus(r&&r.found?"Sin cambios.":"Aún no hay sujeto claro.");
+  }catch(e){setStatus("Error: "+(e&&e.message||"desconocido"))}
+  busy=false;
+  if(dirty)schedule();
+}
+
+function setWallpaper(url){
+  const show=front?$('wp'):$('wp2'),hide=front?$('wp2'):$('wp');
+  show.onload=()=>{show.style.opacity=1;hide.style.opacity=0};
+  show.src=url;front=!front;
+}
+
+function startMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){setStatus("Este navegador no tiene reconocimiento de voz. Usa el plan B manual.");return}
+  rec=new SR();rec.lang="es-ES";rec.continuous=true;rec.interimResults=false;
+  rec.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)addText(ev.results[i][0].transcript)};
+  rec.onend=()=>{if(started)try{rec.start()}catch(e){}};
+  rec.onerror=ev=>{if(ev.error==="not-allowed")setStatus("Permiso de micrófono denegado.")};
+  try{rec.start();setStatus("Escuchando…")}catch(e){setStatus("No se pudo abrir el micrófono.")}
+}
+
+$('go').onclick=()=>{
+  if(!$('gk').value.trim()||!$('pk').value.trim()){setStatus("Faltan las claves.");return}
+  store.set('gk',$('gk').value.trim());store.set('pk',$('pk').value.trim());store.set('gm',$('gm').value.trim());
+  started=true;startMic();
+  $('enter').style.display=$('test').style.display='block';
+};
+$('test').onclick=()=>addText("Estás en la jungla, piensa en un animal. Estás pensando en un tigre naranja con rayas blancas, ¿verdad? Sí.");
+$('enter').onclick=async()=>{
+  $('setup').style.display='none';$('lock').style.display='block';tick();
+  try{await document.documentElement.requestFullscreen()}catch(e){}
+  try{await navigator.wakeLock.request("screen")}catch(e){}
+};
+
+const dias=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],meses=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+function tick(){
+  const d=new Date(),h=d.getHours(),m=String(d.getMinutes()).padStart(2,"0");
+  $('clock').textContent=h+":"+m;
+  $('date').textContent=dias[d.getDay()]+" "+d.getDate()+" "+meses[d.getMonth()];
+}
+setInterval(tick,5000);tick();
+
+function hold(el,fn){
+  let t=null;const on=()=>{t=setTimeout(fn,1000)},off=()=>clearTimeout(t);
+  el.addEventListener('touchstart',on,{passive:true});el.addEventListener('touchend',off);
+  el.addEventListener('mousedown',on);el.addEventListener('mouseup',off);
+}
+hold($('hot'),()=>{$('man').style.display='block';$('mi').focus()});
+hold($('hot2'),()=>{$('lock').style.display='none';$('setup').style.display='block'});
+$('mb').onclick=()=>{
+  const v=$('mi').value.trim();$('man').style.display='none';$('mi').value="";
+  if(v){transcript+=" El sujeto elegido y confirmado es: "+v+".";lastSubject="";dirty=true;analyze(true)}
+};
+</script>
+</body>
+</html>
